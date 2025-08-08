@@ -18,9 +18,11 @@ where
     }
 }
 
+#[allow(dead_code)]
 pub struct Menu {
     pub id: MenuId,
-    pub handler: Box<dyn MenuHandler>,
+    // We keep the pointer to MenuHandler as long as the Menu struct is alive.
+    handler: Box<dyn MenuHandler>,
 }
 
 impl Menu {
