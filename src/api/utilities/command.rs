@@ -29,6 +29,28 @@ impl Command {
     pub fn end(&mut self) {
         super::command_end(self);
     }
+
+    pub fn register_handler<H: CommandHandler>(
+        &mut self,
+        execution_time: CommandExecutionTime,
+        handler: H,
+    ) -> CommandHandlerRecord {
+        super::register_command_handler(self, execution_time, handler)
+    }
+
+    pub fn register_handler_before_xplane<H: CommandHandler>(
+        &mut self,
+        handler: H,
+    ) -> CommandHandlerRecord {
+        super::register_command_handler(self, CommandExecutionTime::BeforeXPlane, handler)
+    }
+
+    pub fn register_handler_after_xplane<H: CommandHandler>(
+        &mut self,
+        handler: H,
+    ) -> CommandHandlerRecord {
+        super::register_command_handler(self, CommandExecutionTime::AfterXPlane, handler)
+    }
 }
 
 impl TryFrom<xplm_sys::XPLMCommandRef> for Command {
@@ -54,11 +76,20 @@ impl Deref for Command {
 /// Command handler.
 pub trait CommandHandler: 'static {
     /// Called when the command begins (corresponds to a button being pressed down)
-    fn command_begin(&mut self);
+    fn command_begin(&mut self) {}
     /// Called frequently while the command button is held down
-    fn command_continue(&mut self);
+    fn command_continue(&mut self) {}
     /// Called when the command ends (corresponds to a button being released)
     fn command_end(&mut self);
+}
+
+impl<F> CommandHandler for F
+where
+    F: 'static + FnMut(),
+{
+    fn command_end(&mut self) {
+        self()
+    }
 }
 
 /// A link to [`CommandHandler`] for a given command.
