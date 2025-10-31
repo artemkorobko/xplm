@@ -81,9 +81,11 @@ macro_rules! register_plugin {
                     copy_to_c_buffer($signature, signature);
                     copy_to_c_buffer($description, description);
 
-                    unsafe { PLUGIN_INSTANCE
-                        .set(instance)
-                        .map_or(XP_RESULT_ERR, |_| XP_RESULT_OK) }
+                    unsafe {
+                        PLUGIN_INSTANCE
+                            .set(instance)
+                            .map_or(XP_RESULT_ERR, |_| XP_RESULT_OK)
+                    }
                 }
                 Err(err) => {
                     xplm::error!("{}", err);
@@ -103,7 +105,7 @@ macro_rules! register_plugin {
         #[unsafe(no_mangle)]
         #[allow(non_snake_case)]
         pub unsafe extern "C" fn XPluginEnable() -> ::std::os::raw::c_int {
-            let Some(instance) = unsafe { PLUGIN_INSTANCE.get_mut() } else {
+            let Some(instance) = (unsafe { PLUGIN_INSTANCE.get_mut() }) else {
                 return XP_RESULT_ERR;
             };
 
@@ -130,7 +132,7 @@ macro_rules! register_plugin {
             message: ::std::os::raw::c_int,
             param: *mut ::std::os::raw::c_void,
         ) {
-            let Some(instance) = unsafe { PLUGIN_INSTANCE.get_mut() } else {
+            let Some(instance) = (unsafe { PLUGIN_INSTANCE.get_mut() }) else {
                 return;
             };
 
