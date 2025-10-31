@@ -47,6 +47,10 @@ macro_rules! register_plugin {
     ) => {
         use xplm::sys;
 
+        /// SAFETY: This is safe in this context because:
+        /// The functions are already marked as unsafe extern "C".
+        /// X-Plane guarantees single-threaded access to these plugin callbacks.
+        /// OnceLock provides thread-safe initialization semantics.
         static mut PLUGIN_INSTANCE: std::sync::OnceLock<$plugin_type> = std::sync::OnceLock::new();
         const XP_RESULT_OK: ::std::os::raw::c_int = 1;
         const XP_RESULT_ERR: ::std::os::raw::c_int = 0;
@@ -67,7 +71,7 @@ macro_rules! register_plugin {
             }
 
             // Replace with get_or_try_init after stabilization https://github.com/rust-lang/rust/issues/109737
-            if PLUGIN_INSTANCE.get().is_some() {
+            if unsafe { PLUGIN_INSTANCE.get().is_some() } {
                 return XP_RESULT_OK;
             }
 
@@ -77,9 +81,9 @@ macro_rules! register_plugin {
                     copy_to_c_buffer($signature, signature);
                     copy_to_c_buffer($description, description);
 
-                    PLUGIN_INSTANCE
+                    unsafe { PLUGIN_INSTANCE
                         .set(instance)
-                        .map_or(XP_RESULT_ERR, |_| XP_RESULT_OK)
+                        .map_or(XP_RESULT_ERR, |_| XP_RESULT_OK) }
                 }
                 Err(err) => {
                     xplm::error!("{}", err);
@@ -91,7 +95,7 @@ macro_rules! register_plugin {
         #[unsafe(no_mangle)]
         #[allow(non_snake_case)]
         pub unsafe extern "C" fn XPluginStop() {
-            if let Some(mut instance) = PLUGIN_INSTANCE.take() {
+            if let Some(mut instance) = unsafe { PLUGIN_INSTANCE.take() } {
                 instance.stop();
             }
         }
@@ -99,7 +103,7 @@ macro_rules! register_plugin {
         #[unsafe(no_mangle)]
         #[allow(non_snake_case)]
         pub unsafe extern "C" fn XPluginEnable() -> ::std::os::raw::c_int {
-            let Some(instance) = PLUGIN_INSTANCE.get_mut() else {
+            let Some(instance) = unsafe { PLUGIN_INSTANCE.get_mut() } else {
                 return XP_RESULT_ERR;
             };
 
@@ -114,7 +118,7 @@ macro_rules! register_plugin {
         #[unsafe(no_mangle)]
         #[allow(non_snake_case)]
         pub unsafe extern "C" fn XPluginDisable() {
-            if let Some(instance) = PLUGIN_INSTANCE.get_mut() {
+            if let Some(instance) = unsafe { PLUGIN_INSTANCE.get_mut() } {
                 instance.disable();
             }
         }
@@ -126,7 +130,7 @@ macro_rules! register_plugin {
             message: ::std::os::raw::c_int,
             param: *mut ::std::os::raw::c_void,
         ) {
-            let Some(instance) = PLUGIN_INSTANCE.get_mut() else {
+            let Some(instance) = unsafe { PLUGIN_INSTANCE.get_mut() } else {
                 return;
             };
 
